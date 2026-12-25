@@ -1,0 +1,235 @@
+{
+  "plugin_id": "panda260.upgrade-guard",
+  "version": "0.1.0",
+  "checksum": "__CHECKSUM__",
+  "silo_api_version": "v1",
+  "category": "Downloads",
+  "presentation": {
+    "display_name": "Upgrade Guard",
+    "summary": "Holds back downloads that would replace a movie or episode while someone is watching it.",
+    "publisher_name": "Panda260",
+    "license_spdx": "MIT",
+    "description_markdown": "While a movie or episode plays, paused or not, downloads that would replace exactly that file wait in SABnzbd and qBittorrent. They go on once playback has ended and an adjustable time has passed. Radarr and Sonarr tell which download belongs to which file, so nothing is guessed from release names.",
+    "setup_markdown": "1. In Silo, create an administrator API key with the scopes `admin:monitor:read` and `admin:catalog:paths`, and enter it under General.\n2. Open **Upgrade Guard** in the admin sidebar and add your Radarr and Sonarr instances. Instances from Silo's Requests settings have to be added here as well, because Silo doesn't share saved API keys with plugins.\n3. Enter SABnzbd, qBittorrent, or both.\n4. Before you uninstall or disable the plugin, turn off **Hold downloads** under General and wait half a minute, so it resumes what it paused.",
+    "homepage_url": "https://github.com/Panda260/silo-plugin-upgrade-guard",
+    "source_url": "https://github.com/Panda260/silo-plugin-upgrade-guard",
+    "support_url": "https://github.com/Panda260/silo-plugin-upgrade-guard/issues",
+    "changelog_url": "https://github.com/Panda260/silo-plugin-upgrade-guard/releases",
+    "publisher_url": "https://github.com/Panda260"
+  },
+  "supported_platforms": [
+    {
+      "os": "linux",
+      "arch": "amd64"
+    },
+    {
+      "os": "linux",
+      "arch": "arm64"
+    },
+    {
+      "os": "darwin",
+      "arch": "arm64"
+    },
+    {
+      "os": "freebsd",
+      "arch": "amd64"
+    },
+    {
+      "os": "freebsd",
+      "arch": "arm64"
+    }
+  ],
+  "capabilities": [
+    {
+      "type": "event_consumer.v1",
+      "id": "playback",
+      "display_name": "Playback events",
+      "subscriptions": [
+        "session.started",
+        "session.paused",
+        "session.resumed",
+        "session.stopped"
+      ]
+    },
+    {
+      "type": "scheduled_task.v1",
+      "id": "reconcile",
+      "display_name": "Check held downloads",
+      "description": "Keeps the plugin running, also right after Silo starts, so held downloads are resumed in time.",
+      "scheduled_task": {
+        "default_trigger": {
+          "type": "interval",
+          "interval_ms": 300000
+        }
+      }
+    },
+    {
+      "type": "http_routes.v1",
+      "id": "instances",
+      "display_name": "Upgrade Guard page",
+      "description": "Admin page to add and remove Radarr and Sonarr instances."
+    }
+  ],
+  "stay_running": true,
+  "metadata": {
+    "configuration_check": true
+  },
+  "global_config_schema": [
+    {
+      "key": "general",
+      "title": "General",
+      "description": "When downloads wait.",
+      "json_schema": "{\"type\":\"object\",\"additionalProperties\":false,\"properties\":{\"enabled\":{\"type\":\"boolean\",\"default\":true},\"wait_minutes\":{\"type\":\"number\",\"default\":30,\"minimum\":0},\"silo_api_key\":{\"type\":\"string\",\"writeOnly\":true}}}",
+      "admin_form": {
+        "submit_label": "Save",
+        "fields": [
+          {
+            "key": "enabled",
+            "label": "Hold downloads",
+            "description": "Off resumes every download the plugin paused.",
+            "control": "ADMIN_FORM_CONTROL_SWITCH",
+            "default_value": true
+          },
+          {
+            "key": "wait_minutes",
+            "label": "Minutes to wait after playback ends",
+            "description": "A paused player counts as watching. Silo itself ends a session that stays paused, after 15 minutes unless you changed that; this time starts then.",
+            "control": "ADMIN_FORM_CONTROL_NUMBER",
+            "default_value": 30,
+            "validation": {
+              "has_min": true,
+              "min": 0,
+              "has_max": true,
+              "max": 1440
+            }
+          },
+          {
+            "key": "silo_api_key",
+            "label": "Silo API key",
+            "control": "ADMIN_FORM_CONTROL_PASSWORD",
+            "secret": true,
+            "description": "An administrator's key with the scopes admin:monitor:read and admin:catalog:paths."
+          }
+        ]
+      }
+    },
+    {
+      "key": "sabnzbd",
+      "title": "SABnzbd",
+      "description": "Leave empty if you do not use it.",
+      "json_schema": "{\"type\":\"object\",\"additionalProperties\":false,\"properties\":{\"url\":{\"type\":\"string\"},\"api_key\":{\"type\":\"string\",\"writeOnly\":true}}}",
+      "admin_form": {
+        "submit_label": "Save",
+        "fields": [
+          {
+            "key": "url",
+            "label": "URL",
+            "control": "ADMIN_FORM_CONTROL_TEXT",
+            "placeholder": "http://sabnzbd.example.com"
+          },
+          {
+            "key": "api_key",
+            "label": "API key",
+            "control": "ADMIN_FORM_CONTROL_PASSWORD",
+            "secret": true,
+            "description": "Config > General > API Key."
+          }
+        ]
+      }
+    },
+    {
+      "key": "qbittorrent",
+      "title": "qBittorrent",
+      "description": "Version 5 or later. Sign in with an API key, or with a user name and password. Leave empty if you do not use it.",
+      "json_schema": "{\"type\":\"object\",\"additionalProperties\":false,\"properties\":{\"url\":{\"type\":\"string\"},\"api_key\":{\"type\":\"string\",\"writeOnly\":true},\"username\":{\"type\":\"string\"},\"password\":{\"type\":\"string\",\"writeOnly\":true}}}",
+      "admin_form": {
+        "submit_label": "Save",
+        "fields": [
+          {
+            "key": "url",
+            "label": "URL",
+            "control": "ADMIN_FORM_CONTROL_TEXT",
+            "placeholder": "http://qbittorrent.example.com"
+          },
+          {
+            "key": "api_key",
+            "label": "API key",
+            "control": "ADMIN_FORM_CONTROL_PASSWORD",
+            "secret": true,
+            "description": "From qBittorrent 5.2. Used instead of the password when set."
+          },
+          {
+            "key": "username",
+            "label": "User name",
+            "control": "ADMIN_FORM_CONTROL_TEXT"
+          },
+          {
+            "key": "password",
+            "label": "Password",
+            "control": "ADMIN_FORM_CONTROL_PASSWORD",
+            "secret": true
+          }
+        ]
+      }
+    }
+  ],
+  "http_routes": [
+    {
+      "id": "instances",
+      "method": "GET",
+      "path": "/instances",
+      "access": "admin",
+      "navigable": true,
+      "navigation_label": "Upgrade Guard",
+      "navigation_kind": "admin"
+    },
+    {
+      "id": "instances-js",
+      "method": "GET",
+      "path": "/instances.js",
+      "access": "admin"
+    },
+    {
+      "id": "instances-css",
+      "method": "GET",
+      "path": "/instances.css",
+      "access": "admin"
+    },
+    {
+      "id": "list",
+      "method": "GET",
+      "path": "/api/instances",
+      "access": "admin"
+    },
+    {
+      "id": "save",
+      "method": "POST",
+      "path": "/api/instances/save",
+      "access": "admin"
+    },
+    {
+      "id": "remove",
+      "method": "POST",
+      "path": "/api/instances/remove",
+      "access": "admin"
+    },
+    {
+      "id": "test",
+      "method": "POST",
+      "path": "/api/instances/test",
+      "access": "admin"
+    },
+    {
+      "id": "held",
+      "method": "GET",
+      "path": "/api/held",
+      "access": "admin"
+    },
+    {
+      "id": "resume",
+      "method": "POST",
+      "path": "/api/held/resume",
+      "access": "admin"
+    }
+  ]
+}

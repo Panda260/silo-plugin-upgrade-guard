@@ -1,0 +1,57 @@
+name: CI
+# Branches are checked through their pull request and release tags through
+# main, where every tagged commit lands first, so no commit runs twice.
+on:
+  push:
+    branches: [main]
+    paths-ignore: ['**.md']
+  pull_request:
+    paths-ignore: ['**.md']
+# A newer commit replaces the run of the one before it.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@924ae3a1cded613372ab5595356fb5720e22ba16 # v6
+        id: go
+        with:
+          go-version-file: go.mod
+          cache: false
+      # setup-go's own cache is all or nothing: any change to go.sum starts
+      # empty. This one falls back to the previous dependencies' cache, so an
+      # update compiles only what changed. A new Go version starts afresh.
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/go/pkg/mod
+            ~/.cache/go-build
+          key: go-${{ runner.os }}-${{ steps.go.outputs.go-version }}-${{ hashFiles('go.sum') }}
+          restore-keys: go-${{ runner.os }}-${{ steps.go.outputs.go-version }}-
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
+        with:
+          python-version: '3.13'
+      - name: Check go.mod is tidy
+        run: go mod tidy -diff
+      - run: make check
+      - run: make audit
+      - name: Build all platforms
+        run: make dist
+      - name: Verify release reproducibility
+        run: |
+          cp dist/checksums.txt .build/first-checksums.txt
+          make dist
+          cmp .build/first-checksums.txt dist/checksums.txt
+      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: upgrade-guard-plugin
+          if-no-files-found: error
+          path: dist/

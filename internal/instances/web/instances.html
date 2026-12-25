@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Upgrade Guard</title>
+<link rel="stylesheet" href="instances.css">
+</head>
+<body>
+<main>
+  <a class="back" href="/admin/plugins"><span aria-hidden="true">←</span> Back to Silo</a>
+  <h1>Upgrade Guard</h1>
+  <p id="message" class="message" role="alert" hidden></p>
+  <section>
+    <h2>Held back right now</h2>
+    <p class="hint">Downloads that would replace what is being watched, or was until recently.</p>
+    <ul id="held" aria-live="polite"><li class="hint">Loading…</li></ul>
+  </section>
+  <section>
+    <h2>Radarr and Sonarr</h2>
+    <p class="hint">Upgrade Guard holds back downloads these instances asked for. Add every instance whose files people watch in Silo. The waiting time and the download clients are in the plugin's settings.</p>
+    <p class="hint"><strong>Already set up under Silo's Requests settings?</strong> Add those instances here as well, with the same URL and API key. Silo doesn't share saved API keys with plugins, so they can't be taken over automatically.</p>
+    <ul id="list"><li class="hint">Loading…</li></ul>
+    <button id="add" type="button">Add instance</button>
+  </section>
+</main>
+
+<template id="form">
+  <form>
+    <label>Type
+      <select name="kind"><option>Radarr</option><option>Sonarr</option></select>
+    </label>
+    <label>Name <input name="name" placeholder="Radarr 4K" autocomplete="off"></label>
+    <label>URL <input name="url" type="url" required placeholder="http://radarr.example.com" autocomplete="off"></label>
+    <label>API key <input name="api_key" type="password" autocomplete="new-password"></label>
+    <p class="hint wide">The key is under Settings &gt; General. Use an address Silo can reach. The connection is tested before saving.</p>
+    <p class="bad wide" role="alert" hidden></p>
+    <p class="good wide" role="status" hidden></p>
+    <div class="actions wide">
+      <button type="submit">Save</button>
+      <button type="button" class="secondary" data-test>Test</button>
+      <button type="button" class="secondary" data-cancel>Cancel</button>
+    </div>
+  </form>
+</template>
+<script src="instances.js"></script>
+</body>
+</html>
